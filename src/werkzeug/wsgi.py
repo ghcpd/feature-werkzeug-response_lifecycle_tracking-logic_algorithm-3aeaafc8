@@ -269,9 +269,9 @@ class ClosingIterator:
             callbacks = [callbacks]
         else:
             callbacks = list(callbacks)
-        iterator_close = getattr(iterator, "close", None)
-        if iterator_close:
-            callbacks.insert(0, iterator_close)
+        iterable_close = getattr(iterable, "close", None)
+        if iterable_close:
+            callbacks.insert(0, iterable_close)
         self._callbacks = callbacks
 
     @property
