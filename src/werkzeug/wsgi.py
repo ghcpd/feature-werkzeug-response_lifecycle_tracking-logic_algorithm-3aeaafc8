@@ -258,6 +258,7 @@ class ClosingIterator:
         callbacks: None
         | (t.Callable[[], None] | t.Iterable[t.Callable[[], None]]) = None,
     ) -> None:
+        iterable_close = getattr(iterable, "close", None)
         iterator = iter(iterable)
         self._iterator = iterator
         self._next = t.cast(t.Callable[[], bytes], partial(next, iterator))
@@ -270,7 +271,9 @@ class ClosingIterator:
         else:
             callbacks = list(callbacks)
         iterator_close = getattr(iterator, "close", None)
-        if iterator_close:
+        if iterable_close is not None and iterable_close is not iterator_close:
+            callbacks.insert(0, iterable_close)
+        if iterator_close is not None:
             callbacks.insert(0, iterator_close)
         self._callbacks = callbacks
 
