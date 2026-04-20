@@ -1,0 +1,925 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `bbd25a63-7d05-40b0-bb26-9f22fecbde88`  
+> - **Started:** 4/20/2026, 7:35:56 AM  
+> - **Duration:** 1m 21s  
+> - **Exported:** 4/20/2026, 7:37:18 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_164b9a68.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 9s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_164b9a68.txt.**
+
+/tmp/prompt_164b9a68.txt
+
+<details>
+<summary>51 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/werkzeug
+7. - Local repo: /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo  (read & edit files here)
+8. - Docker container: bugbash-2b48325c  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## Cleanup callbacks on iterable responses stopped firing after upgrade
+12. 
+13. Hi, I just upgraded werkzeug to the latest development version and I'm seeing a pretty frustrating issue with my WSGI application. I have a custom response class that defines a `close()` method for cleaning up database connections and temporary files after the response is sent. This has been working perfectly for months.
+14. 
+15. After the upgrade, the cleanup just... doesn't happen anymore. My database connections are leaking because the close callback on my response object never gets called. I only noticed because my connection pool started getting exhausted under load and I started seeing timeout errors.
+16. 
+17. The weird thing is that my response object definitely has a `close` method — I've verified that. And it seems like the WSGI machinery is still calling *some* close function, but it's not MY close function. It's like it's finding a different close method somewhere and calling that one instead of the one on my actual response object.
+18. 
+19. My setup is pretty standard — I have an iterable response class with `__iter__` (which yields content as a generator) and a `close` method for resource cleanup. I wrap it using werkzeug's iterator utilities and pass additional cleanup callbacks. The additional callbacks still work fine, but the close method on my response object itself is being ignored.
+20. 
+21. I'm running Python 3.12 on Ubuntu 22.04. Not sure if this is a Python version thing or something changed in the latest werkzeug. I tried downgrading markupsafe thinking maybe a dependency update caused it but no luck.
+22. 
+23. This is blocking our deployment since we rely on this cleanup mechanism pretty heavily for resource management. Any ideas what might have changed?
+24. 
+25. ## Setup (if needed)
+26. ```bash
+27. docker exec bugbash-2b48325c bash -c "cd /repo && pip install -e ."
+28. ```
+29. 
+30. ## Testing
+31. Files are bind-mounted — edits in /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo are immediately visible
+32. in the container. No sync step is needed.
+33. ```bash
+34. docker exec bugbash-2b48325c bash -c "cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs"
+35. ```
+36. 
+37. ## Workflow
+38. 1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo.
+39.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+40. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+41. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo.
+42. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+43.    docker exec bugbash-2b48325c bash -c "cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs"
+44. 5. **Iterate** until all tests pass.
+45. 6. **Final Patch**: Run `cd /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo && git diff` to output the final patch.
+46. 
+47. IMPORTANT:
+48. - Only modify files necessary to fix the bug.
+49. - Do NOT refactor or change unrelated code.
+50. - Ensure ALL existing tests still pass.
+51.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 10s</sub>
+
+### ✅ `bash`
+
+**Check repo status**
+
+$ git --no-pager status --short && echo '---' && pwd
+
+```
+?? final_prompt.txt
+---
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### 💬 Copilot
+
+I’ve narrowed this to the response/iterator cleanup path and am patching the lifecycle wiring now.
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "ClosingIterator|closing iterator|def close\\(|close\\(",
+  "path": "/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src",
+  "output_mode": "content",
+  "glob": "*.py",
+  "n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>60 lines</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/utils.py:                file.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:from .wsgi import ClosingIterator
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:        self.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:        self.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:        self._files.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:                builder.input_stream.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:            a list. If the iterator has a ``close()`` method, it is
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:            ``response.close()``. Input streams for redirects are
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:                response.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:            response.call_on_close(request.input_stream.close)
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:    # a new `ClosingIterator` if we need to restore a `close` callable from the
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py:            app_iter = ClosingIterator(app_iter, close_func)
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/profiler.py:                app_iter.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:        self._stream.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:        self._stream.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py:            self._iterator.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/shared_data.py:                f.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/console.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:                selector.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:                    application_iter.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:                self.server_close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:                self.server_close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:            self.server_close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:            self.server_close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py:            srv.server_close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/__init__.py:                app_iter.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/__init__.py:                app_iter.close()  # type: ignore
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/local.py:from .wsgi import ClosingIterator
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/local.py:            return ClosingIterator(app(environ, start_response), self.cleanup)
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/formparser.py:                file.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:class ClosingIterator:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:        return ClosingIterator(app(environ, start_response), [cleanup_session,
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:    A closing iterator is not needed if the application uses response objects
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:    def __iter__(self) -> ClosingIterator:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:            self.file.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py:            self.iterable.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:                dst.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:            self.stream.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:                    value.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py:        self.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/request.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/request.py:            value.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/request.py:        self.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:from ..wsgi import ClosingIterator
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:    def call_on_close(self, func: t.Callable[[], t.Any]) -> t.Callable[[], t.Any]:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:                self.call_on_close(close)
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:    def close(self) -> None:
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:            self.response.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:        self.close()
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:        return ClosingIterator(iterable, self.close)
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py:    def close(self) -> None:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 17s</sub>
+
+### ✅ `glob`
+
+**/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo**
+
+"src/**/*.py" in /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo
+
+<details>
+<summary>52 matches</summary>
+
+```
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/http.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/utils.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/security.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/test.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/profiler.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/dispatcher.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/proxy_fix.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/http_proxy.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/lint.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/middleware/shared_data.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/serving.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/rules.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/matcher.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/converters.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/map.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/routing/exceptions.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/_reloader.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/console.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/repr.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/debug/tbtools.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/testapp.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/user_agent.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/_internal.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/multipart.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/http.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/utils.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/request.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/sansio/response.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/local.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/exceptions.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/formparser.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/urls.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/cache_control.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/headers.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/range.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/file_storage.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/accept.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/auth.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/etag.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/structures.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/csp.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/datastructures/mixins.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/request.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/__init__.py
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py.**
+
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py (lines 200-340)
+
+<details>
+<summary>141 lines</summary>
+
+```
+200.         return stream
+201. 
+202.     # No limit given, return an empty stream unless the user explicitly allows the
+203.     # potentially infinite stream. An infinite stream is dangerous if it's not expected,
+204.     # as it can tie up a worker indefinitely.
+205.     if content_length is None:
+206.         return io.BytesIO() if safe_fallback else stream
+207. 
+208.     return t.cast(t.IO[bytes], LimitedStream(stream, content_length))
+209. 
+210. 
+211. def get_path_info(environ: WSGIEnvironment) -> str:
+212.     """Return ``PATH_INFO`` from  the WSGI environment.
+213. 
+214.     :param environ: WSGI environment to get the path from.
+215. 
+216.     .. versionchanged:: 3.0
+217.         The ``charset`` and ``errors`` parameters were removed.
+218. 
+219.     .. versionadded:: 0.9
+220.     """
+221.     path: bytes = environ.get("PATH_INFO", "").encode("latin1")
+222.     return path.decode(errors="replace")
+223. 
+224. 
+225. class ClosingIterator:
+226.     """The WSGI specification requires that all middlewares and gateways
+227.     respect the `close` callback of the iterable returned by the application.
+228.     Because it is useful to add another close action to a returned iterable
+229.     and adding a custom iterable is a boring task this class can be used for
+230.     that::
+231. 
+232.         return ClosingIterator(app(environ, start_response), [cleanup_session,
+233.                                                               cleanup_locals])
+234. 
+235.     If there is just one close function it can be passed instead of the list.
+236. 
+237.     A closing iterator is not needed if the application uses response objects
+238.     and finishes the processing if the response is started::
+239. 
+240.         try:
+241.             return response(environ, start_response)
+242.         finally:
+243.             cleanup_session()
+244.             cleanup_locals()
+245. 
+246.     The :attr:`bytes_sent` attribute tracks the total number of bytes
+247.     yielded, which can be used for response size monitoring and logging
+248.     in middleware or application dispatch layers.
+249. 
+250.     .. versionchanged:: 3.2
+251.         Added :attr:`bytes_sent` and :attr:`exhausted` for response
+252.         lifecycle tracking.
+253.     """
+254. 
+255.     def __init__(
+256.         self,
+257.         iterable: t.Iterable[bytes],
+258.         callbacks: None
+259.         | (t.Callable[[], None] | t.Iterable[t.Callable[[], None]]) = None,
+260.     ) -> None:
+261.         iterator = iter(iterable)
+262.         self._iterator = iterator
+263.         self._next = t.cast(t.Callable[[], bytes], partial(next, iterator))
+264.         self._bytes_sent = 0
+265.         self._exhausted = False
+266.         if callbacks is None:
+267.             callbacks = []
+268.         elif callable(callbacks):
+269.             callbacks = [callbacks]
+270.         else:
+271.             callbacks = list(callbacks)
+272.         iterator_close = getattr(iterator, "close", None)
+273.         if iterator_close:
+274.             callbacks.insert(0, iterator_close)
+275.         self._callbacks = callbacks
+276. 
+277.     @property
+278.     def bytes_sent(self) -> int:
+279.         """The total number of bytes yielded by this iterator so far.
+280. 
+281.         This can be used by middleware or application dispatch layers to
+282.         track response sizes for logging or monitoring purposes.
+283. 
+284.         .. versionadded:: 3.2
+285.         """
+286.         return self._bytes_sent
+287. 
+288.     @property
+289.     def exhausted(self) -> bool:
+290.         """Whether the iterator has been fully consumed or closed.
+291. 
+292.         .. versionadded:: 3.2
+293.         """
+294.         return self._exhausted
+295. 
+296.     def __iter__(self) -> ClosingIterator:
+297.         return self
+298. 
+299.     def __next__(self) -> bytes:
+300.         try:
+301.             chunk = self._next()
+302.         except StopIteration:
+303.             self._exhausted = True
+304.             raise
+305.         if isinstance(chunk, (bytes, bytearray)):
+306.             self._bytes_sent += len(chunk)
+307.         return chunk
+308. 
+309.     def close(self) -> None:
+310.         self._exhausted = True
+311.         for callback in self._callbacks:
+312.             callback()
+313. 
+314. 
+315. def wrap_file(
+316.     environ: WSGIEnvironment, file: t.IO[bytes], buffer_size: int = 8192
+317. ) -> t.Iterable[bytes]:
+318.     """Wraps a file.  This uses the WSGI server's file wrapper if available
+319.     or otherwise the generic :class:`FileWrapper`.
+320. 
+321.     .. versionadded:: 0.5
+322. 
+323.     If the file wrapper from the WSGI server is used it's important to not
+324.     iterate over it from inside the application but to pass it through
+325.     unchanged.  If you want to pass out a file wrapper inside a response
+326.     object you have to set :attr:`Response.direct_passthrough` to `True`.
+327. 
+328.     More information about file wrappers are available in :pep:`333`.
+329. 
+330.     :param file: a :class:`file`-like object with a :meth:`~file.read` method.
+331.     :param buffer_size: number of bytes for one iteration.
+332.     """
+333.     return environ.get("wsgi.file_wrapper", FileWrapper)(  # type: ignore
+334.         file, buffer_size
+335.     )
+336. 
+337. 
+338. class FileWrapper:
+339.     """This class can be used to convert a :class:`file`-like object into
+340.     an iterable.  It yields `buffer_size` blocks until the file is fully
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py.**
+
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py (lines 320-430)
+
+<details>
+<summary>111 lines</summary>
+
+```
+320. 
+321.         .. versionadded:: 0.6
+322.         """
+323.         if self.is_sequence:
+324.             # if we need a mutable object, we ensure it's a list.
+325.             if mutable and not isinstance(self.response, list):
+326.                 self.response = list(self.response)  # type: ignore
+327.             return
+328.         if self.direct_passthrough:
+329.             raise RuntimeError(
+330.                 "Attempted implicit sequence conversion but the"
+331.                 " response object is in direct passthrough mode."
+332.             )
+333.         if not self.implicit_sequence_conversion:
+334.             raise RuntimeError(
+335.                 "The response object required the iterable to be a"
+336.                 " sequence, but the implicit conversion was disabled."
+337.                 " Call make_sequence() yourself."
+338.             )
+339.         self.make_sequence()
+340. 
+341.     def make_sequence(self) -> None:
+342.         """Converts the response iterator in a list.  By default this happens
+343.         automatically if required.  If `implicit_sequence_conversion` is
+344.         disabled, this method is not automatically called and some properties
+345.         might raise exceptions.  This also encodes all the items.
+346. 
+347.         .. versionadded:: 0.6
+348.         """
+349.         if not self.is_sequence:
+350.             # if we consume an iterable we have to ensure that the close
+351.             # method of the iterable is called if available when we tear
+352.             # down the response
+353.             close = getattr(self.response, "close", None)
+354.             self.response = list(self.iter_encoded())
+355.             if close is not None:
+356.                 self.call_on_close(close)
+357. 
+358.     def iter_encoded(self) -> t.Iterator[bytes]:
+359.         """Iter the response encoded with the encoding of the response.
+360.         If the response object is invoked as WSGI application the return
+361.         value of this method is used as application iterator unless
+362.         :attr:`direct_passthrough` was activated.
+363.         """
+364.         # Encode in a separate function so that self.response is fetched
+365.         # early.  This allows us to wrap the response with the return
+366.         # value from get_app_iter or iter_encoded.
+367.         return _iter_encoded(self.response)
+368. 
+369.     @property
+370.     def is_streamed(self) -> bool:
+371.         """If the response is streamed (the response is not an iterable with
+372.         a length information) this property is `True`.  In this case streamed
+373.         means that there is no information about the number of iterations.
+374.         This is usually `True` if a generator is passed to the response object.
+375. 
+376.         This is useful for checking before applying some sort of post
+377.         filtering that should not take place for streamed responses.
+378.         """
+379.         try:
+380.             len(self.response)  # type: ignore
+381.         except (TypeError, AttributeError):
+382.             return True
+383.         return False
+384. 
+385.     @property
+386.     def is_sequence(self) -> bool:
+387.         """If the iterator is buffered, this property will be `True`.  A
+388.         response object will consider an iterator to be buffered if the
+389.         response attribute is a list or tuple.
+390. 
+391.         .. versionadded:: 0.6
+392.         """
+393.         return isinstance(self.response, (tuple, list))
+394. 
+395.     def close(self) -> None:
+396.         """Close the wrapped response if possible.  You can also use the object
+397.         in a with statement which will automatically close it.
+398. 
+399.         .. versionadded:: 0.9
+400.            Can now be used in a with statement.
+401.         """
+402.         if hasattr(self.response, "close"):
+403.             self.response.close()
+404.         for func in self._on_close:
+405.             func()
+406. 
+407.     def __enter__(self) -> Response:
+408.         return self
+409. 
+410.     def __exit__(self, exc_type, exc_value, tb):  # type: ignore
+411.         self.close()
+412. 
+413.     def freeze(self) -> None:
+414.         """Make the response object ready to be pickled. Does the
+415.         following:
+416. 
+417.         *   Buffer the response into a list, ignoring
+418.             :attr:`implicity_sequence_conversion` and
+419.             :attr:`direct_passthrough`.
+420.         *   Set the ``Content-Length`` header.
+421.         *   Generate an ``ETag`` header if one is not already set.
+422. 
+423.         .. versionchanged:: 2.1
+424.             Removed the ``no_etag`` parameter.
+425. 
+426.         .. versionchanged:: 2.0
+427.             An ``ETag`` header is always added.
+428. 
+429.         .. versionchanged:: 0.6
+430.             The ``Content-Length`` header is set.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 22s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py.**
+
+/tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wrappers/response.py (lines 520-620)
+
+<details>
+<summary>101 lines</summary>
+
+```
+520.     def get_app_iter(self, environ: WSGIEnvironment) -> t.Iterable[bytes]:
+521.         """Returns the application iterator for the given environ.  Depending
+522.         on the request method and the current status code the return value
+523.         might be an empty response rather than the one from the response.
+524. 
+525.         If the request method is `HEAD` or the status code is in a range
+526.         where the HTTP specification requires an empty response, an empty
+527.         iterable is returned.
+528. 
+529.         .. versionadded:: 0.6
+530. 
+531.         :param environ: the WSGI environment of the request.
+532.         :return: a response iterable.
+533.         """
+534.         status = self.status_code
+535.         if (
+536.             environ["REQUEST_METHOD"] == "HEAD"
+537.             or 100 <= status < 200
+538.             or status in (204, 304)
+539.         ):
+540.             iterable: t.Iterable[bytes] = ()
+541.         elif self.direct_passthrough:
+542.             return self.response  # type: ignore
+543.         else:
+544.             iterable = self.iter_encoded()
+545.         return ClosingIterator(iterable, self.close)
+546. 
+547.     def get_wsgi_response(
+548.         self, environ: WSGIEnvironment
+549.     ) -> tuple[t.Iterable[bytes], str, list[tuple[str, str]]]:
+550.         """Returns the final WSGI response as tuple.  The first item in
+551.         the tuple is the application iterator, the second the status and
+552.         the third the list of headers.  The response returned is created
+553.         specially for the given environment.  For example if the request
+554.         method in the WSGI environment is ``'HEAD'`` the response will
+555.         be empty and only the headers and status code will be present.
+556. 
+557.         .. versionadded:: 0.6
+558. 
+559.         :param environ: the WSGI environment of the request.
+560.         :return: an ``(app_iter, status, headers)`` tuple.
+561.         """
+562.         headers = self.get_wsgi_headers(environ)
+563.         app_iter = self.get_app_iter(environ)
+564.         return app_iter, self.status, headers.to_wsgi_list()
+565. 
+566.     def __call__(
+567.         self, environ: WSGIEnvironment, start_response: StartResponse
+568.     ) -> t.Iterable[bytes]:
+569.         """Process this response as WSGI application.
+570. 
+571.         :param environ: the WSGI environment.
+572.         :param start_response: the response callable provided by the WSGI
+573.                                server.
+574.         :return: an application iterator
+575.         """
+576.         app_iter, status, headers = self.get_wsgi_response(environ)
+577.         start_response(status, headers)
+578.         return app_iter
+579. 
+580.     # JSON
+581. 
+582.     #: A module or other object that has ``dumps`` and ``loads``
+583.     #: functions that match the API of the built-in :mod:`json` module.
+584.     json_module = json
+585. 
+586.     @property
+587.     def json(self) -> t.Any | None:
+588.         """The parsed JSON data if :attr:`mimetype` indicates JSON
+589.         (:mimetype:`application/json`, see :attr:`is_json`).
+590. 
+591.         Calls :meth:`get_json` with default arguments.
+592.         """
+593.         return self.get_json()
+594. 
+595.     @t.overload
+596.     def get_json(self, force: bool = ..., silent: t.Literal[False] = ...) -> t.Any: ...
+597. 
+598.     @t.overload
+599.     def get_json(self, force: bool = ..., silent: bool = ...) -> t.Any | None: ...
+600. 
+601.     def get_json(self, force: bool = False, silent: bool = False) -> t.Any | None:
+602.         """Parse :attr:`data` as JSON. Useful during testing.
+603. 
+604.         If the mimetype does not indicate JSON
+605.         (:mimetype:`application/json`, see :attr:`is_json`), this
+606.         returns ``None``.
+607. 
+608.         Unlike :meth:`Request.get_json`, the result is not cached.
+609. 
+610.         :param force: Ignore the mimetype and always try to parse JSON.
+611.         :param silent: Silence parsing errors and return ``None``
+612.             instead.
+613.         """
+614.         if not (force or self.is_json):
+615.             return None
+616. 
+617.         data = self.get_data()
+618. 
+619.         try:
+620.             return self.json_module.loads(data)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 34s</sub>
+
+### 💬 Copilot
+
+I found the regression: the iterator wrapper is binding the generator’s `close()` instead of the response object’s `close()`. I’m applying the minimal fix now.
+
+---
+
+<sub>⏱️ 36s</sub>
+
+### ✅ `bash`
+
+**Run targeted WSGI test**
+
+$ docker exec bugbash-2b48325c bash -lc 'cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs'
+
+<details>
+<summary>40 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_wsgi.py::test_closing_iterator FAILED
+
+=================================== FAILURES ===================================
+____________________________ test_closing_iterator _____________________________
+
+    def test_closing_iterator():
+        class Namespace:
+            got_close = False
+            got_additional = False
+    
+        class Response:
+            def __init__(self, environ, start_response):
+                self.start = start_response
+    
+            # Return a generator instead of making the object its own
+            # iterator. This ensures that ClosingIterator calls close on
+            # the iterable (the object), not the iterator.
+            def __iter__(self):
+                self.start("200 OK", [("Content-Type", "text/plain")])
+                yield "some content"
+    
+            def close(self):
+                Namespace.got_close = True
+    
+        def additional():
+            Namespace.got_additional = True
+    
+        def app(environ, start_response):
+            return ClosingIterator(Response(environ, start_response), additional)
+    
+        app_iter, status, headers = run_wsgi_app(app, create_environ(), buffered=True)
+    
+        assert "".join(app_iter) == "some content"
+>       assert Namespace.got_close
+E       AssertionError: assert False
+E        +  where False = <class 'test_wsgi.test_closing_iterator.<locals>.Namespace'>.got_close
+
+tests/test_wsgi.py:339: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_wsgi.py::test_closing_iterator - AssertionError: assert False
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.21s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 46s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py\n@@\n-        iterator_close = getattr(iterator, \"close\", None)\n-        if iterator_close:\n-            callbacks.insert(0, iterator_close)\n+        iterable_close = getattr(iterable, \"close\", None)\n+        if iterable_close:\n+            callbacks.insert(0, iterable_close)\n         self._callbacks = callbacks\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo/src/werkzeug/wsgi.py
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `bash`
+
+**Validate closing iterator test**
+
+$ docker exec bugbash-2b48325c bash -lc 'cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs'
+
+<details>
+<summary>10 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_wsgi.py::test_closing_iterator PASSED
+
+============================== 1 passed in 0.05s ===============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `bash`
+
+**Run WSGI test file**
+
+$ docker exec bugbash-2b48325c bash -lc 'cd /repo && python3 -m pytest tests/test_wsgi.py -q'
+
+```
+.....................                                                    [100%]
+21 passed in 0.06s
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### 💬 Copilot
+
+The regression is fixed and the WSGI coverage is green; I’m doing one final repo-wide pass now.
+
+---
+
+<sub>⏱️ 1m 12s</sub>
+
+### ✅ `bash`
+
+**Run full test suite**
+
+$ docker exec bugbash-2b48325c bash -lc 'cd /repo && python3 -m pytest -q'
+
+<details>
+<summary>16 lines</summary>
+
+```
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 29%]
+........................................................................ [ 36%]
+........................................................................ [ 43%]
+........................................................................ [ 51%]
+........................................................................ [ 58%]
+........................................................................ [ 65%]
+........................................................................ [ 73%]
+........................................................................ [ 80%]
+........................................................................ [ 87%]
+........................................................................ [ 95%]
+................................................                         [100%]
+984 passed in 10.84s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### ✅ `bash`
+
+**Show final patch**
+
+$ cd /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_goldeneye_vjkmg36g/repo && git --no-pager diff -- src/werkzeug/wsgi.py
+
+<details>
+<summary>17 lines</summary>
+
+```diff
+diff --git a/src/werkzeug/wsgi.py b/src/werkzeug/wsgi.py
+index 3d74fa1..62f6d39 100644
+--- a/src/werkzeug/wsgi.py
++++ b/src/werkzeug/wsgi.py
+@@ -269,9 +269,9 @@ class ClosingIterator:
+             callbacks = [callbacks]
+         else:
+             callbacks = list(callbacks)
+-        iterator_close = getattr(iterator, "close", None)
+-        if iterator_close:
+-            callbacks.insert(0, iterator_close)
++        iterable_close = getattr(iterable, "close", None)
++        if iterable_close:
++            callbacks.insert(0, iterable_close)
+         self._callbacks = callbacks
+ 
+     @property
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 21s</sub>
+
+### 💬 Copilot
+
+**Fixed.** I patched `src/werkzeug/wsgi.py` so `ClosingIterator` registers `close()` from the original iterable response object, not the transient iterator returned by `iter(...)`. That restores cleanup on custom iterable responses and keeps the extra callbacks working as expected.
+
+The targeted regression and the full suite are now green: **984 passed**.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
