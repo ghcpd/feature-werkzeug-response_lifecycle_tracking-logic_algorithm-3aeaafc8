@@ -1,0 +1,50 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/werkzeug
+- Local repo: /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_gpt-5.4_a_4ee0gb/repo  (read & edit files here)
+- Docker container: bugbash-b200b1e0  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Cleanup callbacks on iterable responses stopped firing after upgrade
+
+Hi, I just upgraded werkzeug to the latest development version and I'm seeing a pretty frustrating issue with my WSGI application. I have a custom response class that defines a `close()` method for cleaning up database connections and temporary files after the response is sent. This has been working perfectly for months.
+
+After the upgrade, the cleanup just... doesn't happen anymore. My database connections are leaking because the close callback on my response object never gets called. I only noticed because my connection pool started getting exhausted under load and I started seeing timeout errors.
+
+The weird thing is that my response object definitely has a `close` method — I've verified that. And it seems like the WSGI machinery is still calling *some* close function, but it's not MY close function. It's like it's finding a different close method somewhere and calling that one instead of the one on my actual response object.
+
+My setup is pretty standard — I have an iterable response class with `__iter__` (which yields content as a generator) and a `close` method for resource cleanup. I wrap it using werkzeug's iterator utilities and pass additional cleanup callbacks. The additional callbacks still work fine, but the close method on my response object itself is being ignored.
+
+I'm running Python 3.12 on Ubuntu 22.04. Not sure if this is a Python version thing or something changed in the latest werkzeug. I tried downgrading markupsafe thinking maybe a dependency update caused it but no luck.
+
+This is blocking our deployment since we rely on this cleanup mechanism pretty heavily for resource management. Any ideas what might have changed?
+
+## Setup (if needed)
+```bash
+docker exec bugbash-b200b1e0 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_gpt-5.4_a_4ee0gb/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-b200b1e0 bash -c "cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_gpt-5.4_a_4ee0gb/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_gpt-5.4_a_4ee0gb/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-b200b1e0 bash -c "cd /repo && python3 -m pytest tests/test_wsgi.py::test_closing_iterator -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-werkzeug-response_lifecycle_tracking-logic_algorithm-3aeaafc8_gpt-5.4_a_4ee0gb/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
